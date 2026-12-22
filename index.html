@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS home-screen web apps cache the page snapshot; ask Safari not to -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>NRA "BULLSEYE" National Match Course Announcer</title>
 <style>
   :root {
@@ -174,7 +178,10 @@ function initAudio() {
   audioReady = (async () => {
     for (const f of ALL_FILES) {
       if (buffers[f]) continue;
-      const resp = await fetch(f + "?v=" + AUDIO_VER); // cache-bust for iOS Safari/Brave
+      // Unique per load: iOS home-screen web apps cache aggressively and give
+      // the user no refresh control, so a fixed version stamp can still be
+      // served stale. A timestamp URL can never hit the cache.
+      const resp = await fetch(f + "?v=" + AUDIO_VER + "&t=" + Date.now());
       if (!resp.ok) throw new Error("fetch " + f + " -> HTTP " + resp.status);
       buffers[f] = await actx.decodeAudioData(await resp.arrayBuffer());
     }
