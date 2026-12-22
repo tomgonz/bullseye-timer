@@ -109,7 +109,7 @@
 const AUDIO = "audio/female/"; // female voice (gTTS)
 const AUDIO_MALE = "audio/male/"; // male voice (edge-tts)
 const WHISTLE = "audio/";        // whistle WAVs shared
-const AUDIO_VER = "3";           // bump to invalidate cached audio on iOS
+const AUDIO_VER = "4";           // bump to invalidate cached audio on iOS
 
 // Male by default; only female if explicitly chosen
 let voiceMale = localStorage.getItem("voiceMale") !== "0";
@@ -157,7 +157,8 @@ const ALL_FILES = Object.values(STRINGS).flatMap((s) => [AUDIO + s.intro, AUDIO_
   AUDIO_MALE + "q_line_ready.mp3", AUDIO_MALE + "a_line_ready.mp3",
   AUDIO_MALE + "ready_right.mp3", AUDIO_MALE + "ready_left.mp3", AUDIO_MALE + "ready_line.mp3",
   AUDIO_MALE + "cease_firing.mp3", AUDIO_MALE + "range_clear.mp3",
-  WHISTLE + "whistle_commence.wav",
+  AUDIO + "shooters.mp3", AUDIO_MALE + "shooters.mp3",
+  WHISTLE + "whistle_commence.wav", WHISTLE + "pause.wav",
 ]);
 
 // Must be called synchronously from the user gesture (click) so the context resume is allowed.
@@ -233,6 +234,8 @@ function play(file, gapAfter = 900) {
 async function runAnnouncement(s, i) {
   // Rule 10.7 sequence (no prep period), after the target/load introduction
   setStatus("Announcing " + s.name.toLowerCase() + " string");
+  await play(vdir() + "shooters.mp3", 0);          // "Shooters to the line."
+  await play(WHISTLE + "pause.wav", 0);            // shared pause (length set in make_audio.py)
   await play(vdir() + s.intro, 1200);              // "This is the ... target, ... with five rounds, load."
   if (aborted) return;
   setStatus("Is the line ready?");

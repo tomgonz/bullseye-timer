@@ -52,11 +52,12 @@ print("Generating spoken phrases (gTTS)...")
 
 # (text, filename) — same wording for both voices
 PHRASES = [
-    ("Shooters to the line, ... this is the Slow Fire target. Ten shots, in ten minutes. With five rounds, load.", "intro_slow.mp3"),
-    ("Shooters to the line, ... this is the first string of Timed Fire. Five shots, in twenty seconds. With five rounds, load.", "intro_timed_1.mp3"),
-    ("Shooters to the line, ... this is the second string of Timed Fire. Five shots, in twenty seconds. With five rounds, load.", "intro_timed_2.mp3"),
-    ("Shooters to the line, ... this is the first string of Rapid Fire. Five shots, in ten seconds. With five rounds, load.", "intro_rapid_1.mp3"),
-    ("Shooters to the line, ... this is the second string of Rapid Fire. Five shots, in ten seconds. With five rounds, load.", "intro_rapid_2.mp3"),
+    ("This is the Slow Fire target. Ten shots, in ten minutes. With five rounds, load.", "intro_slow.mp3"),
+    ("This is the first string of Timed Fire. Five shots, in twenty seconds. With five rounds, load.", "intro_timed_1.mp3"),
+    ("This is the second string of Timed Fire. Five shots, in twenty seconds. With five rounds, load.", "intro_timed_2.mp3"),
+    ("This is the first string of Rapid Fire. Five shots, in ten seconds. With five rounds, load.", "intro_rapid_1.mp3"),
+    ("This is the second string of Rapid Fire. Five shots, in ten seconds. With five rounds, load.", "intro_rapid_2.mp3"),
+    ("Shooters to the line.", "shooters.mp3"),  # shared prefix, played before every intro
     # Rule 10.7 command sequence (no prep period)
     ("Is the line ready?", "q_line_ready.mp3"),
     ("The line is ready.", "a_line_ready.mp3"),
@@ -78,7 +79,10 @@ async def _male():
         print(f"  male/{fname}")
 asyncio.run(_male())
 
+PAUSE_SECONDS = 0.7   # pause between "Shooters to the line." and the intro
 print("Generating whistle tones...")
+# Shared pause (silence) between the line call and each intro
+tone_wav(os.path.join(AUDIO_DIR, "pause.wav"), [], PAUSE_SECONDS)
 # Commence firing: short sharp whistle blast
 tone_wav(os.path.join(AUDIO_DIR, "whistle_commence.wav"),
           [(2200, 0.0, 0.5)], 0.55, gain=0.7)
