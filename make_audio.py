@@ -52,11 +52,11 @@ print("Generating spoken phrases (gTTS)...")
 
 # (text, filename) — same wording for both voices
 PHRASES = [
-    ("Shooters to the line, this is the Slow Fire target. Ten shots, in ten minutes. With five rounds, load.", "intro_slow.mp3"),
-    ("Shooters to the line, this is the first string of Timed Fire. Five shots, in twenty seconds. With five rounds, load.", "intro_timed_1.mp3"),
-    ("Shooters to the line, this is the second string of Timed Fire. Five shots, in twenty seconds. With five rounds, load.", "intro_timed_2.mp3"),
-    ("Shooters to the line, this is the first string of Rapid Fire. Five shots, in ten seconds. With five rounds, load.", "intro_rapid_1.mp3"),
-    ("Shooters to the line, this is the second string of Rapid Fire. Five shots, in ten seconds. With five rounds, load.", "intro_rapid_2.mp3"),
+    ("Shooters to the line, ... this is the Slow Fire target. Ten shots, in ten minutes. With five rounds, load.", "intro_slow.mp3"),
+    ("Shooters to the line, ... this is the first string of Timed Fire. Five shots, in twenty seconds. With five rounds, load.", "intro_timed_1.mp3"),
+    ("Shooters to the line, ... this is the second string of Timed Fire. Five shots, in twenty seconds. With five rounds, load.", "intro_timed_2.mp3"),
+    ("Shooters to the line, ... this is the first string of Rapid Fire. Five shots, in ten seconds. With five rounds, load.", "intro_rapid_1.mp3"),
+    ("Shooters to the line, ... this is the second string of Rapid Fire. Five shots, in ten seconds. With five rounds, load.", "intro_rapid_2.mp3"),
     # Rule 10.7 command sequence (no prep period)
     ("Is the line ready?", "q_line_ready.mp3"),
     ("The line is ready.", "a_line_ready.mp3"),
