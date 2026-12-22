@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NRA "BULLSEYE" National Match Course Announcer</title>
+<style>
+  :root {
+    --bg: #14171c;
+    --panel: #1e242c;
+    --panel2: #262e38;
+    --text: #e8eaed;
+    --muted: #9aa4b0;
+    --accent: #e6b13c;
+    --green: #4caf6e;
+    --red: #e05555;
+    --blue: #4d9de0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    padding: 24px 16px;
+  }
+  h1 { font-size: 1.4rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); }
+  .sub { color: var(--muted); font-size: .85rem; margin: 6px 0 20px; }
+
+  .course {
+    display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 20px;
+  }
+  .string-card {
+    background: var(--panel); border: 2px solid #333c48; border-radius: 10px;
+    padding: 12px 16px; min-width: 150px; text-align: center;
+    cursor: pointer; user-select: none;
+  }
+  .string-card:hover:not(.active) { border-color: var(--muted); }
+  .string-card.active { cursor: default; }
+  .string-card .name { font-weight: 600; font-size: .95rem; }
+  .string-card .detail { color: var(--muted); font-size: .75rem; margin-top: 4px; }
+  .string-card .state { font-size: .75rem; margin-top: 8px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .string-card.active { border-color: var(--accent); }
+  .string-card.active .state { color: var(--accent); }
+  .string-card.done { border-color: var(--green); }
+  .string-card.done .state { color: var(--green); }
+
+  .display {
+    background: var(--panel); border-radius: 14px; padding: 28px 36px;
+    text-align: center; width: 100%; max-width: 640px; margin-bottom: 18px;
+  }
+  #timer {
+    font-size: 4.5rem; font-variant-numeric: tabular-nums; font-weight: 700;
+    letter-spacing: 2px;
+  }
+  #timer.running { color: var(--green); }
+  #timer.ceased { color: var(--red); }
+  #status {
+    margin-top: 12px; font-size: 1.05rem; color: var(--accent); min-height: 1.4em;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .progress {
+    height: 8px; background: var(--panel2); border-radius: 4px; margin-top: 18px; overflow: hidden;
+  }
+  .progress > div { height: 100%; width: 0%; background: var(--accent); transition: width .25s linear; }
+
+  .controls { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  button {
+    background: var(--panel2); color: var(--text); border: 1px solid #3a4552;
+    border-radius: 8px; padding: 12px 22px; font-size: 1rem; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.primary { background: var(--accent); color: #14171c; font-weight: 700; border: none; }
+  button.danger { background: var(--red); color: #fff; border: none; }
+  button.next { background: var(--blue); color: #fff; border: none; }
+
+  .hint { color: var(--muted); font-size: .75rem; margin-top: 18px; text-align: center; }
+  kbd { background: var(--panel2); border-radius: 4px; padding: 1px 6px; font-size: .75rem; }
+  .sub a { color: var(--accent); text-decoration: underline; }
+</style>
+</head>
+<body>
+  <h1>NRA "BULLSEYE" National Match Course</h1>
+  <div class="sub">Commands per <a href="https://competitions.nra.org/media/10579/2026-precisionpistol_rulebook.pdf#page=27" target="_blank">NRA Precision Pistol Rule 10.7</a></div>
+
+  <div class="course" id="course"></div>
+
+  <div class="display">
+    <div id="timer">--:--</div>
+    <div id="status">Ready to begin</div>
+    <div class="progress"><div id="progbar"></div></div>
+  </div>
+
+  <div class="controls">
+    <button id="btnBegin" class="primary">Begin Course</button>
+    <button id="btnNext" class="next" style="display:none">Next String</button>
+    <button id="btnAbort" class="danger" disabled>Abort</button>
+    <button id="btnVoice" title="Toggle announcer voice">Voice: Female</button>
+  </div>
+
+  <div class="hint">
+    Click any string card to run or reshoot it &nbsp;&middot;&nbsp; <kbd>Enter</kbd> begin / next string &nbsp;&middot;&nbsp; <kbd>Esc</kbd> abort<br>
+    Course: Slow Fire 10 shots / 10:00 &rarr; Timed Fire 5 shots / 0:20 &times;2 &rarr; Rapid Fire 5 shots / 0:10 &times;2
+  </div>
+
+<script>
+"use strict";
+
+const AUDIO = "audio/";        // female voice (gTTS)
+const AUDIO_MALE = "audio/male/"; // male voice (edge-tts)
+
+// Male by default; only female if explicitly chosen
+let voiceMale = localStorage.getItem("voiceMale") !== "0";
+function vdir() { return voiceMale ? AUDIO_MALE : AUDIO; }
+// spoken phrases live under the voice dir; whistle tones are shared
+function vfile(name) { return vdir() + name; }
+
+// National Match Course: 1 slow + 2 timed + 2 rapid
+const STRINGS = [
+  { type: "slow",  label: "Slow Fire",            name: "Slow Fire",  seconds: 600, shots: 10, intro: "intro_slow.mp3" },
+  { type: "timed", label: "1st String Timed Fire", name: "Timed Fire", seconds: 20,  shots: 5,  intro: "intro_timed_1.mp3" },
+  { type: "timed", label: "2nd String Timed Fire", name: "Timed Fire", seconds: 20,  shots: 5,  intro: "intro_timed_2.mp3" },
+  { type: "rapid", label: "1st String Rapid Fire", name: "Rapid Fire", seconds: 10,  shots: 5,  intro: "intro_rapid_1.mp3" },
+  { type: "rapid", label: "2nd String Rapid Fire", name: "Rapid Fire", seconds: 10,  shots: 5,  intro: "intro_rapid_2.mp3" },
+];
+
+let singleRun = false;   // true when only one string was selected (reshoot mode)
+
+const courseEl  = document.getElementById("course");
+const timerEl   = document.getElementById("timer");
+const statusEl  = document.getElementById("status");
+const progEl    = document.getElementById("progbar");
+const btnBegin  = document.getElementById("btnBegin");
+const btnNext   = document.getElementById("btnNext");
+const btnAbort  = document.getElementById("btnAbort");
+
+let currentIdx = -1;
+let aborted = false;
+let running = false;
+let timerHandle = null;
+
+// Web Audio playback: one audio context resumed during the user tap, then all
+// phrases are decoded to buffers and played programmatically. This avoids the
+// per-element autoplay gating that breaks multi-file sequences on mobile.
+let actx = null;
+let activeSource = null;
+const buffers = {};
+let audioReady = null;
+
+// Decode BOTH voices up front so the toggle is instant mid-match
+const ALL_FILES = Object.values(STRINGS).flatMap((s) => [AUDIO + s.intro, AUDIO_MALE + s.intro]).concat([
+  AUDIO + "q_line_ready.mp3", AUDIO + "a_line_ready.mp3",
+  AUDIO + "ready_right.mp3", AUDIO + "ready_left.mp3", AUDIO + "ready_line.mp3",
+  AUDIO + "cease_firing.mp3", AUDIO + "range_clear.mp3",
+  AUDIO_MALE + "q_line_ready.mp3", AUDIO_MALE + "a_line_ready.mp3",
+  AUDIO_MALE + "ready_right.mp3", AUDIO_MALE + "ready_left.mp3", AUDIO_MALE + "ready_line.mp3",
+  AUDIO_MALE + "cease_firing.mp3", AUDIO_MALE + "range_clear.mp3",
+  AUDIO + "whistle_commence.wav",
+]);
+
+// Must be called synchronously from the user gesture (click) so the context resume is allowed.
+function initAudio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    actx = new AC();
+    actx.resume();   // unlock inside the tap
+  }
+  audioReady = (async () => {
+    for (const f of ALL_FILES) {
+      if (buffers[f]) continue;
+      const resp = await fetch(f);
+      if (!resp.ok) throw new Error("fetch " + f + " -> HTTP " + resp.status);
+      buffers[f] = await actx.decodeAudioData(await resp.arrayBuffer());
+    }
+  })();
+  return audioReady;
+}
+
+// ---- build course cards ----
+STRINGS.forEach((s, i) => {
+  const card = document.createElement("div");
+  card.className = "string-card";
+  card.id = "card" + i;
+  card.innerHTML =
+    '<div class="name">' + s.label + '</div>' +
+    '<div class="detail">' + s.shots + ' shots / ' + fmt(s.seconds) + '</div>' +
+    '<div class="state">pending</div>';
+  card.addEventListener("click", () => {
+    if (!running) beginString(i, true);
+  });
+  courseEl.appendChild(card);
+});
+
+function fmt(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+}
+
+function setStatus(text) { statusEl.textContent = text; }
+
+function setCard(i, cls, stateText) {
+  const card = document.getElementById("card" + i);
+  card.className = "string-card" + (cls ? " " + cls : "");
+  card.querySelector(".state").textContent = stateText;
+}
+
+const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+
+function play(file, gapAfter = 900) {
+  return new Promise((resolve, reject) => {
+    if (aborted) { resolve(); return; }
+    if (!actx || actx.state !== "running") {
+      const p = actx ? actx.resume() : Promise.reject(new Error("Audio not initialized"));
+      p.catch(() => {});
+    }
+    const buf = buffers[file];
+    if (!buf) { reject(new Error("Audio buffer missing: " + file)); return; }
+    const src = actx.createBufferSource();
+    src.buffer = buf;
+    src.connect(actx.destination);
+    activeSource = src;
+    src.onended = () => {
+      if (activeSource === src) activeSource = null;
+      if (aborted) resolve(); else wait(gapAfter).then(resolve);
+    };
+    try { src.start(); } catch (e) { reject(e); }
+  });
+}
+
+async function runAnnouncement(s, i) {
+  // Rule 10.7 sequence (no prep period), after the target/load introduction
+  setStatus("Announcing " + s.name.toLowerCase() + " string");
+  await play(vdir() + s.intro, 1200);              // "This is the ... target, ... with five rounds, load."
+  if (aborted) return;
+  setStatus("Is the line ready?");
+  await play(vfile("q_line_ready.mp3"));
+  if (aborted) return;
+  setStatus("The line is ready.");
+  await play(vfile("a_line_ready.mp3"));
+  if (aborted) return;
+  setStatus("Ready on the right.");
+  await play(vfile("ready_right.mp3"));
+  if (aborted) return;
+  setStatus("Ready on the left.");
+  await play(vfile("ready_left.mp3"));
+  if (aborted) return;
+  setStatus("Ready on the firing line.");
+  await play(vfile("ready_line.mp3"), 0);
+  if (aborted) return;
+  await wait(3000);                       // ~3 seconds per Rule 10.7 before the start command
+  if (aborted) return;
+  setStatus("Commence firing.");
+  await play(AUDIO + "whistle_commence.wav", 300);
+}
+
+function startTimer(s, i) {
+  let remaining = s.seconds;
+  const total = s.seconds;
+  timerEl.className = "running";
+  timerEl.textContent = fmt(remaining);
+  progEl.style.width = "100%";
+  timerHandle = setInterval(() => {
+    remaining -= 0.25;
+    if (remaining <= 0) {
+      clearInterval(timerHandle);
+      timerHandle = null;
+      remaining = 0;
+      timerEl.textContent = "00:00";
+      progEl.style.width = "0%";
+      onTimeUp(s, i);
+      return;
+    }
+    timerEl.textContent = fmt(Math.ceil(remaining));
+    progEl.style.width = (remaining / total * 100) + "%";
+  }, 250);
+}
+
+async function onTimeUp(s, i) {
+  timerEl.className = "ceased";
+  setStatus("Time up.");
+  try {
+    await play(AUDIO + "whistle_commence.wav", 300);
+  } catch (e) { /* aborted */ }
+  if (aborted) return;
+  setStatus("Cease firing.");
+  try {
+    await play(vfile("cease_firing.mp3"), 0);
+  } catch (e) { /* aborted */ }
+  if (aborted) return;
+  setCard(i, "done", "complete");
+  running = false;
+  btnAbort.disabled = true;
+
+  if (singleRun) {
+    setStatus("String complete. Click any string card to run or reshoot.");
+    btnBegin.textContent = "Run Full Course";
+    timerEl.textContent = "--:--";
+  } else if (i === STRINGS.length - 1) {
+    setStatus("Course complete.");
+    try { await play(vfile("range_clear.mp3"), 0); } catch (e) {}
+    timerEl.textContent = "--:--";
+    btnBegin.textContent = "Run Course Again";
+  } else {
+    setStatus("String complete. Score and paste, then advance.");
+    btnNext.style.display = "";
+  }
+}
+
+async function beginString(i, single) {
+  if (running) return;
+  initAudio();             // create + resume the audio context synchronously inside the tap
+  running = true;
+  aborted = false;
+  singleRun = !!single;
+  currentIdx = i;
+  const s = STRINGS[i];
+  btnBegin.disabled = true;
+  btnNext.style.display = "none";
+  btnAbort.disabled = false;
+  setCard(i, "active", "announcing");
+  timerEl.className = "";
+  timerEl.textContent = fmt(s.seconds);
+  progEl.style.width = "100%";
+  try {
+    await audioReady;      // wait for decode (fast on LAN) before announcing
+    await runAnnouncement(s, i);
+  } catch (e) {
+    setStatus("Error: " + (e.name ? e.name + " — " : "") + e.message);
+    running = false;
+    btnAbort.disabled = true;
+    btnBegin.disabled = false;
+    return;
+  }
+  if (aborted) { finishAbort(); return; }
+  setCard(i, "active", "firing");
+  startTimer(s, i);
+}
+
+function finishAbort() {
+  if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+  if (activeSource) { try { activeSource.onended = null; activeSource.stop(); } catch (e) {} activeSource = null; }
+  running = false;
+  timerEl.className = "";
+  timerEl.textContent = "--:--";
+  progEl.style.width = "0%";
+  btnBegin.disabled = false;
+  btnNext.style.display = "none";
+  btnAbort.disabled = true;
+  if (currentIdx >= 0) setCard(currentIdx, "", "pending");
+  setStatus("Aborted.");
+}
+
+function abort() {
+  if (!running) return;
+  aborted = true;
+  finishAbort();
+}
+
+btnBegin.addEventListener("click", () => beginString(0, false));
+btnNext.addEventListener("click", () => beginString(currentIdx + 1, false));
+btnAbort.addEventListener("click", abort);
+
+// Voice toggle (female gTTS / male edge-tts) — buffers for both are preloaded,
+// so switching is safe even mid-course.
+const btnVoice = document.getElementById("btnVoice");
+function updateVoiceBtn() {
+  btnVoice.textContent = "Voice: " + (voiceMale ? "Male" : "Female");
+}
+btnVoice.addEventListener("click", () => {
+  voiceMale = !voiceMale;
+  localStorage.setItem("voiceMale", voiceMale ? "1" : "0");
+  updateVoiceBtn();
+});
+updateVoiceBtn();
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    if (btnNext.style.display !== "none" && !btnNext.disabled) btnNext.click();
+    else if (!btnBegin.disabled) btnBegin.click();
+  } else if (e.key === "Escape") {
+    abort();
+  }
+});
+</script>
+</body>
+</html>
