@@ -109,6 +109,7 @@
 const AUDIO = "audio/female/"; // female voice (gTTS)
 const AUDIO_MALE = "audio/male/"; // male voice (edge-tts)
 const WHISTLE = "audio/";        // whistle WAVs shared
+const AUDIO_VER = "2";           // bump to invalidate cached audio on iOS
 
 // Male by default; only female if explicitly chosen
 let voiceMale = localStorage.getItem("voiceMale") !== "0";
@@ -169,7 +170,7 @@ function initAudio() {
   audioReady = (async () => {
     for (const f of ALL_FILES) {
       if (buffers[f]) continue;
-      const resp = await fetch(f);
+      const resp = await fetch(f + "?v=" + AUDIO_VER); // cache-bust for iOS Safari/Brave
       if (!resp.ok) throw new Error("fetch " + f + " -> HTTP " + resp.status);
       buffers[f] = await actx.decodeAudioData(await resp.arrayBuffer());
     }
