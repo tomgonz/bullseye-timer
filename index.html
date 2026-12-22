@@ -272,7 +272,9 @@ async function runAnnouncement(s, i, myRun) {
   await wait(3000);                       // ~3 seconds per Rule 10.7 before the start command
   if (stale()) return;
   setStatus("Commence firing.");
-  await play(WHISTLE + "whistle_commence.wav", 300);
+  setCard(i, "active", "firing");
+  startTimer(s, i);                        // Rule 10.7: timing starts WITH the commence command
+  await play(WHISTLE + "whistle_commence.wav", 0);
 }
 
 function startTimer(s, i) {
@@ -363,9 +365,8 @@ async function beginString(i, single) {
     btnBegin.disabled = false;
     return;
   }
+  // Timer and card state now start inside runAnnouncement, at the whistle.
   if (myRun !== runId || aborted) { finishAbort(); return; }
-  setCard(i, "active", "firing");
-  startTimer(s, i);
 }
 
 function finishAbort() {
