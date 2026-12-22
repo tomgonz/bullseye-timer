@@ -109,7 +109,7 @@
 const AUDIO = "audio/female/"; // female voice (gTTS)
 const AUDIO_MALE = "audio/male/"; // male voice (edge-tts)
 const WHISTLE = "audio/";        // whistle WAVs shared
-const AUDIO_VER = "6";           // bump to invalidate cached audio on iOS
+const AUDIO_VER = "7";           // bump to invalidate cached audio on iOS
 
 // Male by default; only female if explicitly chosen
 let voiceMale = localStorage.getItem("voiceMale") !== "0";
@@ -260,17 +260,18 @@ async function runAnnouncement(s, i) {
 }
 
 function startTimer(s, i) {
-  let remaining = s.seconds;
   const total = s.seconds;
+  // Wall-clock based: compute remaining from elapsed time so the countdown
+  // never drifts, even if setInterval ticks are delayed or throttled.
+  const start = performance.now();
   timerEl.className = "running";
-  timerEl.textContent = fmt(remaining);
+  timerEl.textContent = fmt(total);
   progEl.style.width = "100%";
   timerHandle = setInterval(() => {
-    remaining -= 0.25;
+    const remaining = Math.max(0, total - (performance.now() - start) / 1000);
     if (remaining <= 0) {
       clearInterval(timerHandle);
       timerHandle = null;
-      remaining = 0;
       timerEl.textContent = "00:00";
       progEl.style.width = "0%";
       onTimeUp(s, i);

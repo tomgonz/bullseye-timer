@@ -86,9 +86,7 @@ tone_wav(os.path.join(AUDIO_DIR, "pause.wav"), [], PAUSE_SECONDS)
 # Commence firing: short sharp whistle blast
 tone_wav(os.path.join(AUDIO_DIR, "whistle_commence.wav"),
           [(2200, 0.0, 0.5)], 0.55, gain=0.84)  # ~20% louder than voice commands
-# Time-limit cue: two quick blasts (used before 'Cease firing' on short strings)
-tone_wav(os.path.join(AUDIO_DIR, "whistle_time.wav"),
-          [(1800, 0.0, 0.25), (1800, 0.4, 0.25)], 0.8, gain=0.6)
+
 
 # cleanup test file
 test = os.path.join(FEMALE_DIR, "test.mp3")

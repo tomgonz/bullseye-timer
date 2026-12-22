@@ -14,7 +14,8 @@ in NRA Precision Pistol ("Bullseye") competition.
   *"Is the line ready?" → "The line is ready." → "Ready, on the right." →
   "Ready, on the left." → "Ready, on the firing line." → whistle →
   timer → whistle → "Cease firing."*
-- Big countdown timer with progress bar; whistle at commence and at time.
+- Big countdown timer (wall-clock based, no drift) with progress bar; single
+  whistle blast at commence, two quick blasts when the time limit is hit.
 - Click any string card to run just that string — handy when a string
   needs to be reshoot. Strings stay re-runnable after completion.
 - Keyboard shortcuts: **Enter** = begin / next string, **Esc** = abort.
