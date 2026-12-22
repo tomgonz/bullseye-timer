@@ -88,7 +88,7 @@ print("Generating whistle tones...")
 tone_wav(os.path.join(AUDIO_DIR, "pause.wav"), [], PAUSE_SECONDS)
 # Commence firing: short sharp whistle blast
 tone_wav(os.path.join(AUDIO_DIR, "whistle_commence.wav"),
-          [(900, 0.0, 0.5)], 0.55, gain=0.77, waveform="triangle")  # ~10% louder than voice commands
+          [(900, 0.0, 0.7)], 0.75, gain=0.84, waveform="triangle")  # ~20% louder than voice commands
 
 
 # cleanup test file
