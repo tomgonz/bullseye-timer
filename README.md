@@ -12,14 +12,20 @@ in NRA Precision Pistol ("Bullseye") competition.
   voice, selectable on screen) following the commands of
   [NRA Precision Pistol Rule 10.7](https://competitions.nra.org/media/10579/2026-precisionpistol_rulebook.pdf#page=27):
   *"Is the line ready?" → "The line is ready." → "Ready, on the right." →
-  "Ready, on the left." → "Ready, on the firing line." → whistle →
-  timer → whistle → "Cease firing."*
+  "Ready, on the left." → "Ready, on the firing line." → whistle (the timer
+  starts with this command, per the rule) → whistle + "Cease firing."*
 - Big countdown timer (wall-clock based, no drift) with progress bar; single
-  whistle blast at commence, two quick blasts when the time limit is hit.
+  whistle blast at commence, and a whistle plus spoken "Cease firing" when
+  the time limit is hit.
 - Click any string card to run just that string — handy when a string
   needs to be reshoot. Strings stay re-runnable after completion.
 - Keyboard shortcuts: **Enter** = begin / next string, **Esc** = abort.
 - Voice preference is remembered between visits (localStorage).
+
+The app deliberately covers only the firing-line command sequence and the
+timer. The rest of Rule 10.7 — the preparation period, "Are there any
+re-fires?", and "The line is safe / score targets and paste" — is handled
+by the Range Officer.
 
 ## Running it
 
