@@ -26,7 +26,7 @@ def speak(text, filename):
 async def speak_male(text, filename):
     await edge_tts.Communicate(text, "en-US-GuyNeural").save(os.path.join(MALE_DIR, filename))
 
-def tone_wav(path, pattern, total_dur, gain=0.6, rate=RATE):
+def tone_wav(path, pattern, total_dur, gain=0.6, rate=RATE, waveform="sine"):
     """pattern: list of (freq_hz, start_s, dur_s)"""
     n = int(rate * total_dur)
     out = [0.0] * n
@@ -40,7 +40,10 @@ def tone_wav(path, pattern, total_dur, gain=0.6, rate=RATE):
                 env *= (i - s0) / atk
             if s1 - i < rel:
                 env *= (s1 - i) / rel
-            out[i] += env * math.sin(2 * math.pi * f * t)
+            ph = (f * t) % 1.0
+            v = math.sin(2 * math.pi * ph) if waveform == "sine" else (
+                4 * ph - 1 if ph < 0.5 else 3 - 4 * ph)
+            out[i] += env * v
     pcm = [max(-32767, min(32767, int(v * 32767))) for v in out]
     with wave.open(path, "wb") as w:
         w.setnchannels(1)
@@ -85,7 +88,7 @@ print("Generating whistle tones...")
 tone_wav(os.path.join(AUDIO_DIR, "pause.wav"), [], PAUSE_SECONDS)
 # Commence firing: short sharp whistle blast
 tone_wav(os.path.join(AUDIO_DIR, "whistle_commence.wav"),
-          [(2200, 0.0, 0.5)], 0.55, gain=0.84)  # ~20% louder than voice commands
+          [(900, 0.0, 0.5)], 0.55, gain=0.77, waveform="triangle")  # ~10% louder than voice commands
 
 
 # cleanup test file
