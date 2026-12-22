@@ -106,8 +106,9 @@
 <script>
 "use strict";
 
-const AUDIO = "audio/";        // female voice (gTTS)
+const AUDIO = "audio/female/"; // female voice (gTTS)
 const AUDIO_MALE = "audio/male/"; // male voice (edge-tts)
+const WHISTLE = "audio/";        // whistle WAVs shared
 
 // Male by default; only female if explicitly chosen
 let voiceMale = localStorage.getItem("voiceMale") !== "0";
@@ -155,7 +156,7 @@ const ALL_FILES = Object.values(STRINGS).flatMap((s) => [AUDIO + s.intro, AUDIO_
   AUDIO_MALE + "q_line_ready.mp3", AUDIO_MALE + "a_line_ready.mp3",
   AUDIO_MALE + "ready_right.mp3", AUDIO_MALE + "ready_left.mp3", AUDIO_MALE + "ready_line.mp3",
   AUDIO_MALE + "cease_firing.mp3", AUDIO_MALE + "range_clear.mp3",
-  AUDIO + "whistle_commence.wav",
+  WHISTLE + "whistle_commence.wav",
 ]);
 
 // Must be called synchronously from the user gesture (click) so the context resume is allowed.
@@ -251,7 +252,7 @@ async function runAnnouncement(s, i) {
   await wait(3000);                       // ~3 seconds per Rule 10.7 before the start command
   if (aborted) return;
   setStatus("Commence firing.");
-  await play(AUDIO + "whistle_commence.wav", 300);
+  await play(WHISTLE + "whistle_commence.wav", 300);
 }
 
 function startTimer(s, i) {
@@ -280,7 +281,7 @@ async function onTimeUp(s, i) {
   timerEl.className = "ceased";
   setStatus("Time up.");
   try {
-    await play(AUDIO + "whistle_commence.wav", 300);
+    await play(WHISTLE + "whistle_commence.wav", 300);
   } catch (e) { /* aborted */ }
   if (aborted) return;
   setStatus("Cease firing.");

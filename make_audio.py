@@ -10,15 +10,17 @@ from gtts import gTTS
 import edge_tts
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-AUDIO_DIR = os.path.join(HERE, "audio")
+AUDIO_DIR = os.path.join(HERE, "audio")  # whistle WAVs live here
+FEMALE_DIR = os.path.join(AUDIO_DIR, "female")
 MALE_DIR = os.path.join(AUDIO_DIR, "male")
 os.makedirs(AUDIO_DIR, exist_ok=True)
+os.makedirs(FEMALE_DIR, exist_ok=True)
 os.makedirs(MALE_DIR, exist_ok=True)
 
 RATE = 22050
 
 def speak(text, filename):
-    gTTS(text=text, lang="en", tld="us", slow=False).save(os.path.join(AUDIO_DIR, filename))
+    gTTS(text=text, lang="en", tld="us", slow=False).save(os.path.join(FEMALE_DIR, filename))
     print(f"  {filename}: '{text}'")
 
 async def speak_male(text, filename):
@@ -85,7 +87,7 @@ tone_wav(os.path.join(AUDIO_DIR, "whistle_time.wav"),
           [(1800, 0.0, 0.25), (1800, 0.4, 0.25)], 0.8, gain=0.6)
 
 # cleanup test file
-test = os.path.join(AUDIO_DIR, "test.mp3")
+test = os.path.join(FEMALE_DIR, "test.mp3")
 if os.path.exists(test):
     os.remove(test)
 
