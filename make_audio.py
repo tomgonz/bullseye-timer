@@ -79,7 +79,7 @@ async def _male():
         print(f"  male/{fname}")
 asyncio.run(_male())
 
-PAUSE_SECONDS = 0.7   # pause between "Shooters to the line." and the intro
+PAUSE_SECONDS = 0.1   # pause between "Shooters to the line." and the intro
 print("Generating whistle tones...")
 # Shared pause (silence) between the line call and each intro
 tone_wav(os.path.join(AUDIO_DIR, "pause.wav"), [], PAUSE_SECONDS)
