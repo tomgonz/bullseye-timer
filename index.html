@@ -292,17 +292,22 @@ function startTimer(s, i) {
 }
 
 async function onTimeUp(s, i) {
+  // Capture the run token: the timer only fires for the active run, but an
+  // abort during a play() gap (wait) would otherwise let this stale wake-up
+  // clobber a freshly started run (same race as the announcement loop).
+  const myRun = runId;
+  const stale = () => aborted || myRun !== runId;
   timerEl.className = "ceased";
   setStatus("Time up.");
   try {
     await play(WHISTLE + "whistle_commence.wav", 300);
   } catch (e) { /* aborted */ }
-  if (aborted) return;
+  if (stale()) return;
   setStatus("Cease firing.");
   try {
     await play(vfile("cease_firing.mp3"), 0);
   } catch (e) { /* aborted */ }
-  if (aborted) return;
+  if (stale()) return;
   setCard(i, "done", "complete");
   running = false;
   btnAbort.disabled = true;
@@ -314,6 +319,7 @@ async function onTimeUp(s, i) {
   } else if (i === STRINGS.length - 1) {
     setStatus("Course complete.");
     try { await play(vfile("range_clear.mp3"), 0); } catch (e) {}
+    if (stale()) return;
     timerEl.textContent = "--:--";
     btnBegin.textContent = "Run Course Again";
   } else {
