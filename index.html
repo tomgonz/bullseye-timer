@@ -132,6 +132,9 @@ const STRINGS = [
 
 let singleRun = false;   // true when only one string was selected (reshoot mode)
 
+// Gap between "Ready on the firing line" and the commence command (Rule 10.7)
+const COMMENCE_DELAY_MS = 3000;
+
 const courseEl  = document.getElementById("course");
 const timerEl   = document.getElementById("timer");
 const statusEl  = document.getElementById("status");
@@ -269,7 +272,7 @@ async function runAnnouncement(s, i, myRun) {
   setStatus("Ready on the firing line.");
   await play(vfile("ready_line.mp3"), 0);
   if (stale()) return;
-  await wait(3000);                       // ~3 seconds per Rule 10.7 before the start command
+  await wait(COMMENCE_DELAY_MS);         // Rule 10.7 gap before the start command
   if (stale()) return;
   setStatus("Commence firing.");
   setCard(i, "active", "firing");
@@ -409,7 +412,7 @@ updateVoiceBtn();
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
-    if (btnNext.style.display !== "none" && !btnNext.disabled) btnNext.click();
+    if (btnNext.style.display !== "none") btnNext.click();
     else if (!btnBegin.disabled) btnBegin.click();
   } else if (e.key === "Escape") {
     abort();
